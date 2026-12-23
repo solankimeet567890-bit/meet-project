@@ -1,0 +1,112 @@
+{% extends 'base_dashboard.html' %}
+
+{% block title %}Donation History | BloodLink{% endblock %}
+{% block page_heading %}Blood Donation History{% endblock %}
+
+{% block content %}
+<div class="row g-3 g-md-4 mb-4">
+  <div class="col-md-4">
+    <div class="med-card p-4">
+      <div class="d-flex justify-content-between align-items-center">
+        <div>
+          <span class="text-muted small fw-semibold text-uppercase">Completed Donations</span>
+          <div class="h2 fw-bold text-navy mt-1 mb-0">{{ total_donations }}</div>
+        </div>
+        <span class="stat-icon-box bg-crimson-soft text-crimson"><i class="bi bi-heart-pulse-fill"></i></span>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="med-card p-4">
+      <div class="d-flex justify-content-between align-items-center">
+        <div>
+          <span class="text-muted small fw-semibold text-uppercase">Total Units</span>
+          <div class="h2 fw-bold text-navy mt-1 mb-0">{{ total_units }}</div>
+        </div>
+        <span class="stat-icon-box bg-navy-soft text-navy"><i class="bi bi-droplet-half"></i></span>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="med-card p-4">
+      <div class="d-flex justify-content-between align-items-center">
+        <div>
+          <span class="text-muted small fw-semibold text-uppercase">Total Volume</span>
+          <div class="h2 fw-bold text-navy mt-1 mb-0">{{ total_volume_ml }} <small class="fs-6 text-muted">mL</small></div>
+        </div>
+        <span class="stat-icon-box bg-crimson-soft text-crimson"><i class="bi bi-award-fill"></i></span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="med-card overflow-hidden">
+  <div class="p-4 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div>
+      <h2 class="h5 fw-bold text-navy mb-0">All Donation Records</h2>
+      <small class="text-muted">Verified donation log for Donor ID <strong>{{ donor.donor_code }}</strong></small>
+    </div>
+    <div class="btn-group" role="group" aria-label="Filter donation status">
+      <a href="{% url 'donors:donations' %}" class="btn btn-sm {% if not status_filter %}btn-navy{% else %}btn-outline-navy{% endif %}">All</a>
+      <a href="{% url 'donors:donations' %}?status=completed" class="btn btn-sm {% if status_filter == 'completed' %}btn-navy{% else %}btn-outline-navy{% endif %}">Completed</a>
+      <a href="{% url 'donors:donations' %}?status=scheduled" class="btn btn-sm {% if status_filter == 'scheduled' %}btn-navy{% else %}btn-outline-navy{% endif %}">Scheduled</a>
+      <a href="{% url 'donors:donations' %}?status=deferred" class="btn btn-sm {% if status_filter == 'deferred' %}btn-navy{% else %}btn-outline-navy{% endif %}">Deferred</a>
+    </div>
+  </div>
+
+  {% if donations %}
+    <div class="table-responsive">
+      <table class="table table-modern mb-0">
+        <thead>
+          <tr>
+            <th>Code</th>
+            <th>Date</th>
+            <th>Donation Type</th>
+            <th>Blood Group</th>
+            <th>Volume / Units</th>
+            <th>Hemoglobin</th>
+            <th>Donation Center</th>
+            <th>Status</th>
+            <th>Clinical Notes</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for record in donations %}
+            <tr>
+              <td class="fw-semibold text-navy">{{ record.donation_code }}</td>
+              <td>{{ record.donation_date|date:"M d, Y" }}</td>
+              <td>{{ record.get_donation_type_display }}</td>
+              <td><span class="badge bg-crimson-soft text-crimson border border-danger-subtle">{{ record.blood_group_at_donation }}</span></td>
+              <td>{{ record.volume_ml }} mL ({{ record.units_donated }} u)</td>
+              <td>
+                {% if record.hemoglobin_g_dl %}
+                  {{ record.hemoglobin_g_dl }} g/dL
+                {% else %}
+                  &mdash;
+                {% endif %}
+              </td>
+              <td>{{ record.donation_center }}</td>
+              <td>
+                {% if record.status == 'completed' %}
+                  <span class="badge bg-success-subtle text-success rounded-pill px-2 py-1">Completed</span>
+                {% elif record.status == 'scheduled' %}
+                  <span class="badge bg-primary-subtle text-primary rounded-pill px-2 py-1">Scheduled</span>
+                {% else %}
+                  <span class="badge bg-warning-subtle text-warning-emphasis rounded-pill px-2 py-1">Deferred</span>
+                {% endif %}
+              </td>
+              <td class="small text-muted">{{ record.notes|default:"—" }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="p-5 text-center text-muted">
+      <i class="bi bi-journal-x display-5 text-navy opacity-50 d-block mb-2"></i>
+      <p class="fw-semibold text-navy mb-1">No matching donation records found.</p>
+      <small>Try clearing the filter or check back after your next donation.</small>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

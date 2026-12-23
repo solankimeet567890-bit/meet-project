@@ -1,0 +1,104 @@
+{% extends 'base_auth.html' %}
+
+{% block title %}Donor Sign In | BloodLink{% endblock %}
+
+{% block content %}
+<div class="auth-card">
+  <div class="row g-0">
+    <!-- Brand Panel -->
+    <div class="col-lg-5 auth-brand-panel">
+      <div>
+        <div class="d-flex align-items-center gap-3 mb-4">
+          <span class="brand-badge-icon">
+            <i class="bi bi-droplet-fill"></i>
+          </span>
+          <div>
+            <h2 class="h4 fw-bold mb-0">BloodLink</h2>
+            <small class="text-white-50">Blood Bank Management System</small>
+          </div>
+        </div>
+        <h1 class="h3 fw-bold mb-3">Every drop helps save a life.</h1>
+        <p class="text-white-50 mb-4">
+          Sign in to your Donor Dashboard to track your blood donation history, check eligibility dates, and keep your verified donor profile up to date.
+        </p>
+      </div>
+
+      <div class="p-3 rounded-3" style="background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.18);">
+        <div class="small fw-semibold text-uppercase text-warning mb-1">
+          <i class="bi bi-person-badge me-1"></i> Sample Donor Account
+        </div>
+        <div class="small">Username: <code class="text-white fw-bold">john_donor</code></div>
+        <div class="small">Password: <code class="text-white fw-bold">Donor@2026!</code></div>
+      </div>
+    </div>
+
+    <!-- Login Form -->
+    <div class="col-lg-7 p-4 p-md-5 bg-white">
+      <div class="mb-4">
+        <span class="badge bg-crimson-soft text-crimson fw-semibold px-3 py-2 rounded-pill mb-2">
+          <i class="bi bi-shield-lock me-1"></i> Secure Donor Sign In
+        </span>
+        <h2 class="h3 fw-bold text-navy mb-1">Welcome Back</h2>
+        <p class="text-muted mb-0">Access your personal donor portal and health records.</p>
+      </div>
+
+      {% include 'partials/_messages.html' %}
+
+      <form method="post" action="{% url 'donors:login' %}" novalidate>
+        {% csrf_token %}
+        {% if next %}
+          <input type="hidden" name="next" value="{{ next }}">
+        {% endif %}
+
+        {% if form.non_field_errors %}
+          <div class="alert alert-danger small">
+            {% for error in form.non_field_errors %}{{ error }}{% endfor %}
+          </div>
+        {% endif %}
+
+        <div class="mb-3">
+          <label for="{{ form.username.id_for_label }}" class="form-label fw-semibold text-navy">
+            Username
+          </label>
+          <div class="input-group">
+            <span class="input-group-text bg-light"><i class="bi bi-person text-muted"></i></span>
+            {{ form.username }}
+          </div>
+          {% if form.username.errors %}
+            <div class="text-danger small mt-1">{{ form.username.errors|striptags }}</div>
+          {% endif %}
+        </div>
+
+        <div class="mb-4">
+          <label for="id_login_password" class="form-label fw-semibold text-navy">
+            Password
+          </label>
+          <div class="input-group">
+            <span class="input-group-text bg-light"><i class="bi bi-key text-muted"></i></span>
+            {{ form.password }}
+            <button type="button" class="btn btn-outline-secondary" data-toggle-password="id_login_password" aria-label="Show password">
+              <i class="bi bi-eye"></i>
+            </button>
+          </div>
+          {% if form.password.errors %}
+            <div class="text-danger small mt-1">{{ form.password.errors|striptags }}</div>
+          {% endif %}
+        </div>
+
+        <div class="d-grid mb-3">
+          <button type="submit" class="btn btn-crimson btn-lg">
+            <i class="bi bi-box-arrow-in-right me-2"></i>Sign In to Dashboard
+          </button>
+        </div>
+
+        <div class="text-center text-muted small">
+          New blood donor?
+          <a href="{% url 'donors:register' %}" class="fw-semibold text-crimson text-decoration-none">
+            Create your donor account
+          </a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

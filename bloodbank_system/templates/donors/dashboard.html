@@ -1,0 +1,353 @@
+{% extends 'base_dashboard.html' %}
+
+{% block title %}Donor Dashboard | BloodLink{% endblock %}
+{% block page_heading %}Donor Dashboard{% endblock %}
+
+{% block content %}
+<!-- Welcome Hero Banner -->
+<div class="hero-welcome-card p-4 p-md-4 mb-4">
+  <div class="row align-items-center g-3">
+    <div class="col-lg-8">
+      <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+        <span class="badge bg-white bg-opacity-15 text-white border border-white border-opacity-25 px-3 py-2 rounded-pill">
+          <i class="bi bi-heart-pulse-fill text-danger me-1"></i> Donor ID: {{ donor.donor_code }}
+        </span>
+        {% if is_eligible_now %}
+          <span class="badge bg-success px-3 py-2 rounded-pill">
+            <i class="bi bi-check-circle-fill me-1"></i> Eligible to Donate
+          </span>
+        {% else %}
+          <span class="badge bg-warning text-dark px-3 py-2 rounded-pill">
+            <i class="bi bi-clock-history me-1"></i> Recovery: {{ days_until_eligible }} day(s) left
+          </span>
+        {% endif %}
+      </div>
+      <h2 class="h3 fw-bold mb-2">Welcome back, {{ donor.display_name }}!</h2>
+      <p class="text-white-50 mb-0">
+        Thank you for being a vital part of the BloodLink donor community. Monitor your donation milestones, verify your eligibility window, and keep your clinical profile current.
+      </p>
+    </div>
+    <div class="col-lg-4 text-lg-end">
+      <div class="d-inline-flex flex-wrap gap-2">
+        <a href="{% url 'donors:profile' %}" class="btn btn-light fw-semibold text-navy px-3 py-2">
+          <i class="bi bi-pencil-square me-1"></i> Update Profile
+        </a>
+        <a href="{% url 'donors:donations' %}" class="btn btn-crimson px-3 py-2">
+          <i class="bi bi-journal-medical me-1"></i> Full History
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Key Metrics Cards -->
+<div class="row g-3 g-md-4 mb-4">
+  <!-- Blood Group Display -->
+  <div class="col-sm-6 col-xl-3">
+    <div class="med-card med-card-hover p-4 h-100">
+      <div class="d-flex justify-content-between align-items-start mb-3">
+        <div>
+          <span class="text-muted small fw-semibold text-uppercase">Blood Group</span>
+          <div class="mt-2 d-flex align-items-center gap-2">
+            <span class="blood-group-pill">{{ donor.blood_group }}</span>
+          </div>
+        </div>
+        <div class="stat-icon-box bg-crimson-soft text-crimson">
+          <i class="bi bi-droplet-fill"></i>
+        </div>
+      </div>
+      {% if donor.blood_group_status == 'verified' %}
+        <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2 py-1">
+          <i class="bi bi-patch-check-fill me-1"></i> Clinically Verified
+        </span>
+      {% elif donor.blood_group_status == 'pending' %}
+        <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle rounded-pill px-2 py-1">
+          <i class="bi bi-hourglass-split me-1"></i> Pending: {{ donor.pending_blood_group }}
+        </span>
+      {% else %}
+        <span class="badge bg-secondary-subtle text-secondary border rounded-pill px-2 py-1">
+          <i class="bi bi-info-circle me-1"></i> Pending Center Verification
+        </span>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Total Donation History -->
+  <div class="col-sm-6 col-xl-3">
+    <div class="med-card med-card-hover p-4 h-100">
+      <div class="d-flex justify-content-between align-items-start mb-3">
+        <div>
+          <span class="text-muted small fw-semibold text-uppercase">Total Donations</span>
+          <div class="display-6 fw-bold text-navy mt-1">{{ total_donations }}</div>
+        </div>
+        <div class="stat-icon-box bg-navy-soft text-navy">
+          <i class="bi bi-award-fill"></i>
+        </div>
+      </div>
+      <div class="small text-muted">
+        <strong>{{ total_units }}</strong> unit(s) &bull; <strong>{{ total_volume_ml }} mL</strong> donated
+      </div>
+    </div>
+  </div>
+
+  <!-- Last Blood Donation Date -->
+  <div class="col-sm-6 col-xl-3">
+    <div class="med-card med-card-hover p-4 h-100">
+      <div class="d-flex justify-content-between align-items-start mb-3">
+        <div>
+          <span class="text-muted small fw-semibold text-uppercase">Last Donation Date</span>
+          <div class="h4 fw-bold text-navy mt-2 mb-0">
+            {% if last_donation_date %}
+              {{ last_donation_date|date:"M d, Y" }}
+            {% else %}
+              No donations yet
+            {% endif %}
+          </div>
+        </div>
+        <div class="stat-icon-box bg-crimson-soft text-crimson">
+          <i class="bi bi-calendar-heart-fill"></i>
+        </div>
+      </div>
+      <div class="small text-muted">
+        {% if last_donation %}
+          {{ last_donation.get_donation_type_display }} &bull; Next eligible: <strong>{{ next_eligible_date|date:"M d, Y" }}</strong>
+        {% else %}
+          Ready for your first life-saving donation.
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Profile Completion Status -->
+  <div class="col-sm-6 col-xl-3">
+    <div class="med-card med-card-hover p-4 h-100">
+      <div class="d-flex justify-content-between align-items-start mb-2">
+        <div>
+          <span class="text-muted small fw-semibold text-uppercase">Profile Completion</span>
+          <div class="display-6 fw-bold text-navy mt-1">{{ completion.percentage }}%</div>
+        </div>
+        <div class="stat-icon-box bg-navy-soft text-navy">
+          <i class="bi bi-person-check-fill"></i>
+        </div>
+      </div>
+      <div class="progress mb-2" style="height: 8px; border-radius: 999px;">
+        <div
+          class="progress-bar {% if completion.percentage == 100 %}bg-success{% elif completion.percentage >= 60 %}bg-navy{% else %}bg-crimson{% endif %}"
+          role="progressbar"
+          style="width: {{ completion.percentage }}%;"
+          aria-valuenow="{{ completion.percentage }}"
+          aria-valuemin="0"
+          aria-valuemax="100">
+        </div>
+      </div>
+      <div class="small text-muted">
+        {{ completion.completed_count }} of {{ completion.total_count }} profile items completed
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Middle Row: Donor Profile Summary + Quick Navigation & Completion Checklist -->
+<div class="row g-4 mb-4">
+  <!-- Donor Profile Summary -->
+  <div class="col-lg-5">
+    <div class="med-card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
+        <h3 class="h6 fw-bold text-navy mb-0">
+          <i class="bi bi-person-lines-fill text-crimson me-2"></i>Donor Profile Summary
+        </h3>
+        <a href="{% url 'donors:profile' %}" class="btn btn-sm btn-outline-navy">Edit Profile</a>
+      </div>
+
+      <div class="d-flex align-items-center gap-3 mb-4">
+        {% if profile.profile_picture %}
+          <img src="{{ profile.profile_picture.url }}" alt="{{ donor.display_name }}" class="avatar-circle-lg" style="width:72px;height:72px;font-size:1.5rem;">
+        {% else %}
+          <div class="avatar-circle-lg" style="width:72px;height:72px;font-size:1.5rem;">
+            {{ donor.display_name|slice:":1"|upper }}
+          </div>
+        {% endif %}
+        <div>
+          <h4 class="h5 fw-bold text-navy mb-1">{{ donor.display_name }}</h4>
+          <div class="small text-muted">@{{ request.user.username }} &bull; {{ request.user.email }}</div>
+        </div>
+      </div>
+
+      <dl class="row small mb-0 gy-2">
+        <dt class="col-5 text-muted">Donor Code</dt>
+        <dd class="col-7 fw-semibold text-navy mb-0">{{ donor.donor_code }}</dd>
+
+        <dt class="col-5 text-muted">Contact Number</dt>
+        <dd class="col-7 mb-0">{{ profile.phone_number|default:"Not provided" }}</dd>
+
+        <dt class="col-5 text-muted">Date of Birth</dt>
+        <dd class="col-7 mb-0">
+          {% if profile.date_of_birth %}{{ profile.date_of_birth|date:"M d, Y" }}{% else %}Not provided{% endif %}
+        </dd>
+
+        <dt class="col-5 text-muted">Gender</dt>
+        <dd class="col-7 mb-0">{{ profile.get_gender_display|default:"Not specified" }}</dd>
+
+        <dt class="col-5 text-muted">Location</dt>
+        <dd class="col-7 mb-0">{{ profile.full_location|default:"Address not added yet" }}</dd>
+
+        <dt class="col-5 text-muted">Emergency Contact</dt>
+        <dd class="col-7 mb-0">
+          {% if profile.emergency_contact_name %}
+            {{ profile.emergency_contact_name }} ({{ profile.emergency_contact_phone|default:"No phone" }})
+          {% else %}
+            Not provided
+          {% endif %}
+        </dd>
+      </dl>
+    </div>
+  </div>
+
+  <!-- Quick Navigation Menu & Profile Checklist -->
+  <div class="col-lg-7">
+    <div class="med-card p-4 h-100 d-flex flex-column justify-content-between">
+      <div>
+        <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
+          <h3 class="h6 fw-bold text-navy mb-0">
+            <i class="bi bi-compass-fill text-crimson me-2"></i>Quick Navigation Menu
+          </h3>
+          <span class="small text-muted">Manage your donor account</span>
+        </div>
+
+        <div class="row g-3 mb-4">
+          <div class="col-sm-6">
+            <a href="{% url 'donors:profile' %}" class="quick-nav-tile">
+              <span class="stat-icon-box bg-navy-soft text-navy" style="width:42px;height:42px;font-size:1.15rem;">
+                <i class="bi bi-person-vcard"></i>
+              </span>
+              <div>
+                <div class="fw-bold small">My Profile</div>
+                <div class="text-muted" style="font-size:0.78rem;">Update personal &amp; contact details</div>
+              </div>
+            </a>
+          </div>
+          <div class="col-sm-6">
+            <a href="{% url 'donors:donations' %}" class="quick-nav-tile">
+              <span class="stat-icon-box bg-crimson-soft text-crimson" style="width:42px;height:42px;font-size:1.15rem;">
+                <i class="bi bi-heart-pulse"></i>
+              </span>
+              <div>
+                <div class="fw-bold small">Donation History</div>
+                <div class="text-muted" style="font-size:0.78rem;">View all {{ total_donations }} completed records</div>
+              </div>
+            </a>
+          </div>
+          <div class="col-sm-6">
+            <a href="{% url 'donors:change_password' %}" class="quick-nav-tile">
+              <span class="stat-icon-box bg-navy-soft text-navy" style="width:42px;height:42px;font-size:1.15rem;">
+                <i class="bi bi-shield-lock"></i>
+              </span>
+              <div>
+                <div class="fw-bold small">Change Password</div>
+                <div class="text-muted" style="font-size:0.78rem;">Update credentials &amp; security</div>
+              </div>
+            </a>
+          </div>
+          <div class="col-sm-6">
+            <form method="post" action="{% url 'donors:logout' %}" class="h-100">
+              {% csrf_token %}
+              <button type="submit" class="quick-nav-tile w-100 text-start h-100">
+                <span class="stat-icon-box bg-crimson-soft text-crimson" style="width:42px;height:42px;font-size:1.15rem;">
+                  <i class="bi bi-box-arrow-right"></i>
+                </span>
+                <div>
+                  <div class="fw-bold small text-crimson">Secure Logout</div>
+                  <div class="text-muted" style="font-size:0.78rem;">End current donor session</div>
+                </div>
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- Profile Completion Checklist -->
+      <div class="p-3 rounded-3 bg-light border">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <span class="small fw-bold text-navy">
+            <i class="bi bi-list-check text-crimson me-1"></i>Profile Completion Checklist
+          </span>
+          {% if completion.missing_items %}
+            <a href="{% url 'donors:profile' %}" class="small fw-semibold text-crimson text-decoration-none">
+              Complete {{ completion.missing_items|length }} remaining &rarr;
+            </a>
+          {% else %}
+            <span class="badge bg-success">100% Complete</span>
+          {% endif %}
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+          {% for item in completion.items %}
+            <span class="badge rounded-pill {% if item.completed %}bg-success-subtle text-success border border-success-subtle{% else %}bg-white text-muted border{% endif %} px-2 py-1 fw-medium">
+              <i class="bi {% if item.completed %}bi-check-circle-fill{% else %}bi-circle{% endif %} me-1"></i>{{ item.label }}
+            </span>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Recent Blood Donation History Table -->
+<div class="med-card overflow-hidden">
+  <div class="p-4 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <div>
+      <h3 class="h6 fw-bold text-navy mb-0">
+        <i class="bi bi-clock-history text-crimson me-2"></i>Recent Blood Donation History
+      </h3>
+      <small class="text-muted">Your latest recorded blood &amp; platelet donations</small>
+    </div>
+    <a href="{% url 'donors:donations' %}" class="btn btn-sm btn-navy">
+      View All Records
+    </a>
+  </div>
+
+  {% if recent_donations %}
+    <div class="table-responsive">
+      <table class="table table-modern mb-0">
+        <thead>
+          <tr>
+            <th>Donation ID</th>
+            <th>Date</th>
+            <th>Type</th>
+            <th>Blood Group</th>
+            <th>Volume / Units</th>
+            <th>Donation Center</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for record in recent_donations %}
+            <tr>
+              <td class="fw-semibold text-navy">{{ record.donation_code }}</td>
+              <td>{{ record.donation_date|date:"M d, Y" }}</td>
+              <td>{{ record.get_donation_type_display }}</td>
+              <td><span class="badge bg-crimson-soft text-crimson border border-danger-subtle">{{ record.blood_group_at_donation }}</span></td>
+              <td>{{ record.volume_ml }} mL ({{ record.units_donated }} u)</td>
+              <td>{{ record.donation_center }}</td>
+              <td>
+                {% if record.status == 'completed' %}
+                  <span class="badge bg-success-subtle text-success rounded-pill px-2 py-1">Completed</span>
+                {% elif record.status == 'scheduled' %}
+                  <span class="badge bg-primary-subtle text-primary rounded-pill px-2 py-1">Scheduled</span>
+                {% else %}
+                  <span class="badge bg-warning-subtle text-warning-emphasis rounded-pill px-2 py-1">Deferred</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="p-5 text-center text-muted">
+      <i class="bi bi-droplet display-5 text-crimson opacity-50 d-block mb-2"></i>
+      <p class="mb-1 fw-semibold text-navy">No blood donation records found yet.</p>
+      <small>Once you complete a donation at a participating center, your records will appear here.</small>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,171 @@
+{% extends 'base_auth.html' %}
+
+{% block title %}Donor Registration | BloodLink{% endblock %}
+
+{% block content %}
+<div class="auth-card">
+  <div class="row g-0">
+    <!-- Brand Panel -->
+    <div class="col-lg-4 auth-brand-panel">
+      <div>
+        <div class="d-flex align-items-center gap-3 mb-4">
+          <span class="brand-badge-icon">
+            <i class="bi bi-droplet-fill"></i>
+          </span>
+          <div>
+            <h2 class="h4 fw-bold mb-0">BloodLink</h2>
+            <small class="text-white-50">Donor Registration</small>
+          </div>
+        </div>
+        <h1 class="h4 fw-bold mb-3">Join Our Verified Donor Network</h1>
+        <p class="text-white-50 small mb-4">
+          Register once to manage your donor profile, view your donation milestones, and track eligibility intervals safely.
+        </p>
+        <ul class="list-unstyled small text-white-50 d-flex flex-column gap-2">
+          <li><i class="bi bi-check-circle-fill text-danger me-2"></i>Encrypted password protection</li>
+          <li><i class="bi bi-check-circle-fill text-danger me-2"></i>Verified blood group tracking</li>
+          <li><i class="bi bi-check-circle-fill text-danger me-2"></i>Instant donation history overview</li>
+        </ul>
+      </div>
+      <div class="small text-white-50 pt-3 border-top border-white border-opacity-10">
+        Already registered?
+        <a href="{% url 'donors:login' %}" class="text-white fw-semibold text-decoration-underline">Sign in here</a>
+      </div>
+    </div>
+
+    <!-- Registration Form -->
+    <div class="col-lg-8 p-4 p-md-5 bg-white">
+      <div class="mb-4">
+        <span class="badge bg-navy-soft text-navy fw-semibold px-3 py-2 rounded-pill mb-2">
+          <i class="bi bi-person-plus-fill me-1"></i> Create Donor Account
+        </span>
+        <h2 class="h3 fw-bold text-navy mb-1">Donor Registration</h2>
+        <p class="text-muted small mb-0">
+          Note: Your username and email address are permanently bound to your donor account for clinical safety.
+        </p>
+      </div>
+
+      {% include 'partials/_messages.html' %}
+
+      <form method="post" action="{% url 'donors:register' %}" novalidate>
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+          <div class="alert alert-danger small">
+            {% for error in form.non_field_errors %}{{ error }}{% endfor %}
+          </div>
+        {% endif %}
+
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label for="{{ form.first_name.id_for_label }}" class="form-label fw-semibold text-navy">First Name *</label>
+            {{ form.first_name }}
+            {% if form.first_name.errors %}
+              <div class="text-danger small mt-1">{{ form.first_name.errors|striptags }}</div>
+            {% endif %}
+          </div>
+
+          <div class="col-md-6">
+            <label for="{{ form.last_name.id_for_label }}" class="form-label fw-semibold text-navy">Last Name *</label>
+            {{ form.last_name }}
+            {% if form.last_name.errors %}
+              <div class="text-danger small mt-1">{{ form.last_name.errors|striptags }}</div>
+            {% endif %}
+          </div>
+
+          <div class="col-md-6">
+            <label for="{{ form.username.id_for_label }}" class="form-label fw-semibold text-navy">Username *</label>
+            {{ form.username }}
+            {% if form.username.errors %}
+              <div class="text-danger small mt-1">{{ form.username.errors|striptags }}</div>
+            {% endif %}
+          </div>
+
+          <div class="col-md-6">
+            <label for="{{ form.email.id_for_label }}" class="form-label fw-semibold text-navy">Email Address *</label>
+            {{ form.email }}
+            {% if form.email.errors %}
+              <div class="text-danger small mt-1">{{ form.email.errors|striptags }}</div>
+            {% endif %}
+          </div>
+
+          <div class="col-12">
+            <label for="{{ form.blood_group.id_for_label }}" class="form-label fw-semibold text-navy">Blood Group *</label>
+            {{ form.blood_group }}
+            <div class="form-text">New blood groups remain marked unverified until confirmed at your donation center.</div>
+            {% if form.blood_group.errors %}
+              <div class="text-danger small mt-1">{{ form.blood_group.errors|striptags }}</div>
+            {% endif %}
+          </div>
+
+          <div class="col-md-6">
+            <label for="id_reg_password1" class="form-label fw-semibold text-navy">Password *</label>
+            <div class="input-group">
+              <input
+                type="password"
+                name="{{ form.password1.html_name }}"
+                id="id_reg_password1"
+                class="form-control"
+                placeholder="Create a strong password"
+                data-strength-input
+                data-confirm-target="id_reg_password2"
+                required
+              >
+              <button type="button" class="btn btn-outline-secondary" data-toggle-password="id_reg_password1" aria-label="Show password">
+                <i class="bi bi-eye"></i>
+              </button>
+            </div>
+            {% if form.password1.errors %}
+              <div class="text-danger small mt-1">{{ form.password1.errors|striptags }}</div>
+            {% endif %}
+          </div>
+
+          <div class="col-md-6">
+            <label for="id_reg_password2" class="form-label fw-semibold text-navy">Confirm Password *</label>
+            <div class="input-group">
+              {{ form.password2 }}
+              <button type="button" class="btn btn-outline-secondary" data-toggle-password="id_reg_password2" aria-label="Show confirm password">
+                <i class="bi bi-eye"></i>
+              </button>
+            </div>
+            <div id="passwordMatchFeedback" class="form-text"></div>
+            {% if form.password2.errors %}
+              <div class="text-danger small mt-1">{{ form.password2.errors|striptags }}</div>
+            {% endif %}
+          </div>
+
+          <div class="col-12">
+            <div class="p-3 bg-light rounded-3 border">
+              <div class="d-flex justify-content-between align-items-center small mb-2">
+                <span class="text-muted fw-medium">Password Strength</span>
+                <span id="passwordStrengthLabel" class="fw-semibold text-muted">Not entered</span>
+              </div>
+              <div class="password-strength-track mb-2">
+                <div id="passwordStrengthFill" class="password-strength-fill"></div>
+              </div>
+              <div class="d-flex flex-wrap gap-3">
+                <span class="strength-rule" data-strength-rule="length"><i class="bi bi-circle me-1"></i>8+ chars</span>
+                <span class="strength-rule" data-strength-rule="upper"><i class="bi bi-circle me-1"></i>Uppercase</span>
+                <span class="strength-rule" data-strength-rule="lower"><i class="bi bi-circle me-1"></i>Lowercase</span>
+                <span class="strength-rule" data-strength-rule="number"><i class="bi bi-circle me-1"></i>Number</span>
+                <span class="strength-rule" data-strength-rule="special"><i class="bi bi-circle me-1"></i>Symbol</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="d-grid mt-4 mb-3">
+          <button type="submit" class="btn btn-crimson btn-lg">
+            <i class="bi bi-check2-circle me-2"></i>Create Donor Account
+          </button>
+        </div>
+
+        <div class="text-center small text-muted">
+          Already have an account?
+          <a href="{% url 'donors:login' %}" class="fw-semibold text-navy text-decoration-none">Sign in</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
